@@ -1,16 +1,15 @@
-# 02 vLLM V1 源码（第 2–3 周）
+# 02 vLLM V1 源码（第 1～2 周）
 
 ## 目标
 
 1. nano-vllm 里的每个概念，都能在 vLLM 里找到对应实现，并说出 vLLM 多做了什么、为什么。
 2. 面试中被问到 vLLM 某个机制时，能讲到「哪个类、哪个函数、关键数据结构」这一层。
-3. 产出一份「平台插件需要实现哪些接口」的清单，作为第 4 周读 vllm-ascend 的地图。
+3. 产出一份「平台插件需要实现哪些接口」的清单，作为第 3 周读 vllm-ascend 的地图。
 
 ## 准备
 
 ```bash
-git clone https://github.com/vllm-project/vllm.git /home/wjq/src/vllm
-cd /home/wjq/src/vllm && git checkout v0.31.0   # 和 /home/wjq/tmp/vllm-ascend/Dockerfile.a3 的 VLLM_TAG 对齐
+cd /home/wjq/infra/vllm && git describe --tags --always   # 已有 v0.31.0，核对 A3/A5 镜像实际版本
 ```
 
 下面写的文件路径是按 V1 架构整理的，vLLM 迭代很快，**以 `v0.31.0` 的实际代码为准**。找不到时用类名搜：
@@ -35,7 +34,19 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 ---
 
-## 第 1 节：请求入口与进程结构（第 2 周，1 天）
+## 先做七个验收练习
+
+下面每节的完整题单用于追问，不必先抄完答案再上机。第 1 周做 1～3，第 2 周做 4～7；每节留一份可复述的例子。
+
+- [ ] 入口（已有笔记）：口述请求到 SSE，核对 `VllmConfig.max_concurrent_batches` → `EngineCore.step_fn`。开启异步调度时单卡也能走 `step_with_batch_queue`，不只为 PP 服务。
+- [ ] 调度：两条 decode、一条 10-token prompt、每步总预算 4，忽略 EOS 和抢占。手算 5 步的已算 token、剩余预算与首次采样时间，再对照 nano 的独立 prefill 预算。
+- [ ] KV：画出两请求共享满块、一个结束、另一个被抢占再恢复的引用计数与空闲队列。
+- [ ] Runner：给混合批手写 `block_table / slot_mapping / query_start_loc`，分别标注有效 token 与图 padding。
+- [ ] Attention：说明同一个 mixed batch 的两个 query 如何看到不同长度的历史 KV，哪些元数据可以跨层复用。
+- [ ] 投机：从零 draft 案例区分「没提案」「提案被拒」「验证成本高」。
+- [ ] 分布式：画出 TP4 + EP 下一层 token 去向，查 `hardware_profile.py` 和 `ascend_forward_context.py`，推导 `C-1/C/C+1` 三种输入在 A5 的选择，并标出实际采样点。
+
+## 第 1 节：请求入口与进程结构（第 1 周，复述即可）
 
 **读什么**
 
@@ -56,7 +67,7 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 ---
 
-## 第 2 节：调度器（第 2 周，1.5 天）
+## 第 2 节：调度器（第 1 周）
 
 **读什么**
 
@@ -81,7 +92,7 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 ---
 
-## 第 3 节：KV cache 管理（第 2 周，1.5 天）
+## 第 3 节：KV cache 管理（第 1 周）
 
 **读什么**
 
@@ -104,7 +115,7 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 ---
 
-## 第 4 节：Worker 与 Model Runner（第 3 周，1.5 天）
+## 第 4 节：Worker 与 Model Runner（第 2 周）
 
 **读什么**
 
@@ -129,7 +140,7 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 ---
 
-## 第 5 节：Attention backend（第 3 周，1 天）
+## 第 5 节：Attention backend（第 2 周）
 
 **读什么**
 
@@ -149,7 +160,7 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 ---
 
-## 第 6 节：投机解码（第 3 周，0.5 天）
+## 第 6 节：投机解码（第 2 周，结合项目 A）
 
 **读什么**
 
@@ -169,7 +180,7 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 ---
 
-## 第 7 节：分布式与平台插件（第 3 周，1.5 天）
+## 第 7 节：分布式与平台插件（第 2 周，重点）
 
 **读什么**
 
@@ -187,11 +198,11 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 4. KV connector 提供了哪些钩子？prefill 实例和 decode 实例之间 KV 是怎么传的？
 5. **平台插件**：vLLM 通过什么机制发现外部平台（entry point 组名）？`Platform` 类上有哪些方法是硬件相关的？至少列出：设备类型、attention backend 选择、静态图 wrapper（vllm-ascend 文档里提到的 `get_static_graph_wrapper_cls`）、worker 类、设备通信器、显存和随机数相关的接口。
 
-**本节产出**：`平台插件接口清单`，每个接口写一句「它决定了什么」。第 4 周读 `vllm_ascend/platform.py` 时，逐项对照这份清单看昇腾是怎么实现的。
+**本节产出**：`平台插件接口清单`，每个接口写一句「它决定了什么」。第 3 周读 `vllm_ascend/platform.py` 时，逐项对照这份清单看昇腾是怎么实现的。
 
 ---
 
-## 第 3 周的 4090 D 实验（开机一次，约 2–3 小时）
+## 4090 D 扩展实验（可选，不阻塞 A3）
 
 复用项目 A 的压测脚本，只起 vLLM，验证源码阅读中的结论。
 
@@ -202,16 +213,16 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 | CUDA Graph 开关 | S2 场景，`--max-concurrency 1` 和 `64`，加或不加 `--enforce-eager` | 小 batch 时 CUDA Graph 收益大（kernel 下发开销占比高），大 batch 时收益变小 |
 | decode profile | 用 vLLM 的 torch profiler 支持（按 `v0.31.0` 文档配置 profiler 目录，再用 `vllm bench serve --profile`）或 `nsys` | decode 每步时间里 GEMM 占大头，且接近「权重字节数 / 显存带宽」的下限 |
 
-最后一项要自己算一下下限：Qwen3-4B BF16 权重约 8GB，4090 D 带宽约 1 TB/s，单步 decode 至少约 8ms。实测值和这个下限的比值，就是你的「带宽利用率」，面试时可以讲。
+最后一项做粗估：假设每步从显存读约 8GB 权重、峰值带宽约 1 TB/s，仅权重读取约需 8ms。`8ms / 实测步耗时` 只是基于权重流量的估计，不等同于硬件实测带宽利用率，未计 KV 等额外读写。
 
 ---
 
 ## 产出物
 
-1. `笔记-vLLM.md`：7 节问题清单的答案，每节一张小图。
+1. `笔记-vLLM.md`：七个验收案例与答不上来的追问。
 2. nano-vllm ↔ vLLM 对照表（模板如下）。
 3. 平台插件接口清单。
-4. 4090 D 实验的结果表和一句话结论。
+4. 可选：4090 D 实验的结果与适用范围。
 
 ### 对照表模板
 
