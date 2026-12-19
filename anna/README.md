@@ -1,12 +1,12 @@
 # 从昇腾通信到推理引擎：源码与社招调研
 
-2026-12-18 · [源码导读与版本](source/README.md) · [职位、面经与证据范围](market/README.md) · [原有 10 周计划](../interview-plan/README.md)
+2026-12-18 · [源码导读与版本](source/README.md) · [职位、面经与证据范围](market/README.md) · [原有 10 周计划](../stuty-road/README.md)
 
 ## 先按目标选一条路线
 
 **想做推理框架开发：** [腾讯云推理框架岗原文](https://careers.tencent.com/tencentcareer/api/post/ByPostId?postId=2108854783036272640&language=zh-cn) 要求研发引擎和 PD 分离调度，`ImportantItem` 还提到 Ascend C。先用 [调度与 KV](source/01-端到端调度与KV.md) 解释两条 decode 和一个长 prompt 如何分享预算，再到 [Runner 与图](source/02-Runner-图与插件.md) 推导 `query_start_loc`、物理槽和图填充。最后回答：如果 prefill 和 decode 在不同实例进行，KV 由谁传、传多少、何时可开始 decode？这是从岗位延伸出的设计题，项目 A 没有实现 PD 分离。
 
-**想做 MoE 通信优化：** [腾讯通信库岗原文](https://careers.tencent.com/tencentcareer/api/post/ByPostId?postId=1930438817001635840&language=zh-cn) 直接列出 HCCL、CANN、dispatch/combine 和负载均衡。读 [MoE 选择器与 MC2](source/03-MoE选择器与MC2.md)，先解释 A5 上 TP4、DP1、PP1、PCP1、top-k=8 在普通多 rank EP、无 LoRA、融合关闭时为何超容量选 AllGather。再讨论该实现的 prepare 是否真的发起了集合通信，以及怎样在 [项目 B](../interview-plan/03-项目B-vllm-ascend-A3-A5.md) 中核实。
+**想做 MoE 通信优化：** [腾讯通信库岗原文](https://careers.tencent.com/tencentcareer/api/post/ByPostId?postId=1930438817001635840&language=zh-cn) 直接列出 HCCL、CANN、dispatch/combine 和负载均衡。读 [MoE 选择器与 MC2](source/03-MoE选择器与MC2.md)，先解释 A5 上 TP4、DP1、PP1、PCP1、top-k=8 在普通多 rank EP、无 LoRA、融合关闭时为何超容量选 AllGather。再讨论该实现的 prepare 是否真的发起了集合通信，以及怎样在 [项目 B](../stuty-road/03-项目B-vllm-ascend-A3-A5.md) 中核实。
 
 **想做算子与性能优化：** [京东推理优化岗原文](https://zhaopin.jd.com/web/job-info-detail?requementId=228252) 同时看国产 NPU 集合通信、编译和量化。拿 [项目 A](../results/项目A-一页说明.md) 的 INT8 KV 块数异常练排障：先区分可用显存预算和每块字节，再查图、工作区和量化元数据。不要把 KV 量化说成生产级 W4A8 经验，或把块数下降直接归因于 scale。
 

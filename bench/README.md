@@ -1,6 +1,6 @@
 # OpenAI-compatible serving + eval harness
 
-Implements `interview-plan/01-项目A-评测重做.md`: wrap nano-vllm so `vllm bench serve` can hit both engines.
+Implements `stuty-road/01-项目A-评测重做.md`: wrap nano-vllm so `vllm bench serve` can hit both engines.
 
 ## Local protocol check (no GPU)
 

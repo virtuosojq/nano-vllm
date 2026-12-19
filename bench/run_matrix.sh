@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scenario matrix from interview-plan/01-项目A-评测重做.md
+# Scenario matrix from stuty-road/01-项目A-评测重做.md
 # Local:  DRY_RUN=1 bash bench/run_matrix.sh
 # AutoDL: bash bench/run_matrix.sh --engine both --variant baseline
 set -euo pipefail
