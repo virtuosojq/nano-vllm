@@ -38,7 +38,7 @@ vllm-ascend 里有 `patch_use_v2_model_runner.py`，说明这个版本的 vLLM �
 
 下面每节的完整题单用于追问，不必先抄完答案再上机。第 1 周做 1～3，第 2 周做 4～7；每节留一份可复述的例子。
 
-- [ ] 入口（已有笔记）：口述请求到 SSE，核对 `VllmConfig.max_concurrent_batches` → `EngineCore.step_fn`。开启异步调度时单卡也能走 `step_with_batch_queue`，不只为 PP 服务。
+- [x] 入口：已复述请求到 SSE 的链路，并核对 `VllmConfig.max_concurrent_batches` 如何决定 `EngineCore.step_fn`。单卡启用异步调度时也会使用 batch 队列。
 - [ ] 调度：两条 decode、一条 10-token prompt、每步总预算 4，忽略 EOS 和抢占。手算 5 步的已算 token、剩余预算与首次采样时间，再对照 nano 的独立 prefill 预算。
 - [ ] KV：画出两请求共享满块、一个结束、另一个被抢占再恢复的引用计数与空闲队列。
 - [ ] Runner：给混合批手写 `block_table / slot_mapping / query_start_loc`，分别标注有效 token 与图 padding。

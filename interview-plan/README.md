@@ -14,7 +14,8 @@
 ## 当前进度
 
 - [x] A · `bench-v2`：已实现 OpenAI 兼容服务、假引擎验证与压测脚本。已保存 [4090 D 数据](../results/v2/4090d/) 和一页说明，包括在线调度对照、GSM8K 与未达预期的实验。
-- [x] vLLM · 本地 `v0.31.0`，`/home/wjq/infra/interview-plan/笔记-vLLM.md` 已写请求入口与进程结构。
+- [x] vLLM · 第 1 节请求入口与进程结构已完成。能复述请求经 ZMQ 往返、增量反分词和 SSE 输出的链路，已核对两种 step 路径。
+- [ ] vLLM · 第 2 节 Scheduler 已开始。先读本轮 token 预算和 `RUNNING`、`WAITING` 的处理顺序，再完成五步手推与 nano-vLLM 对照。
 - [ ] A · 复核 hybrid 长尾改善是否可重复。n-gram 零 draft、INT8 块数异常不作为加速成果。
 - [ ] B · **主项目**：[基于 vllm-ascend 的 MoE 通信诊断与策略验证](03-项目B-vllm-ascend-A3-A5.md)。A3 单卡日常开发，A5 排队使用四卡；不做 A3 单卡对 A5 四卡的硬件代际加速比。
 
